@@ -85,6 +85,8 @@ box-office-30-days/
 
 Every day follows the same ten habits, from "know what done means before you type" to "a bug gets a failing test first": they're in [How we write code in this course](CODING-RULES.md), one screen long.
 
+Thinking of using ChatGPT, Copilot, Claude Code or another AI tool? Read [Working with AI in this course](WORKING-WITH-AI.md) first: hints on Days 101 to 129, and how to build your Day 130 feature with one. You don't need any of them.
+
 To run just one test class:
 
 ```bash
