@@ -4,7 +4,7 @@ AI coding helpers can write a lot of Java, some of it wrong. This page is about 
 
 It's about AI helping you *write* Box Office. AI *inside* the app, answering the gate staff, is Days 125 to 127.
 
-New to these tools? Part 1's [Working With AI](https://github.com/sagebeme/100-java-basics-advance/blob/main/WORKING_WITH_AI.md) covers the basics: trying first, and which questions teach you something.
+New to these tools? Part 1's [Working With AI](https://github.com/sagebeme/100-java-basics-advance/blob/master/WORKING_WITH_AI.md) covers the basics: trying first, and which questions teach you something.
 
 ## Days 101 to 129: you write it
 
