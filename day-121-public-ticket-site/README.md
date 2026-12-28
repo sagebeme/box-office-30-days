@@ -60,6 +60,8 @@ You write four pieces: counting held places, checking the form, answering htmx a
 - **Redirect**: an answer that says "go and get this other address instead" (HTTP 302, with a `Location` header).
 - **422 Unprocessable Content**: "your form arrived, and what's in it can't be used".
 - **SpEL**: Spring Expression Language, what Thymeleaf uses inside `${...}`.
+- **Monolith**: one program that does everything. Our server is one: syncing and the ticket site run together.
+- **Microservices**: several small programs that each do one job and talk to each other over a network.
 
 ## What's already written
 
@@ -183,6 +185,15 @@ Inside a `{ ... }` block of a switch expression, `yield` gives the switch its va
 **Random references.** If orders were numbered `W-0001`, `W-0002`, anyone could read the next fan's order page (with their name and part of their number) by adding one. `References.next()` picks 8 characters with `SecureRandom`: about a trillion possibilities, so guessing one is hopeless. It leaves out `0`/`O` and `1`/`I`/`L`, so a fan reading it out over the phone can't mix them up.
 
 **The phone number, the gate's way.** `PhoneNumbers.normalise` from Day 114 turns `0712 345 678`, `+254 712 345 678` and `254712345678` into `254712345678`. The order keeps that. The page shows `maskedPhone()`: `0712 ••• 678`, enough for the fan to recognise their number, not enough for someone looking over their shoulder to copy it.
+
+**One program or several?** The ticket site went into the sync server, not into a new program. A program that does everything is called a **monolith**. The other way is **microservices**: several small programs that talk over a network. Box Office shows both choices:
+
+- **The gate app is split off, for a reason you can name.** It must keep selling when the server or the Wi-Fi is gone. You've already paid for that split: an outbox, and syncing later (Days 116 and 119), and two gates selling the same last ticket (Days 117 and 120).
+- **The server stays one program.** It does the syncing, the ticket site and, from tomorrow, the payments. `Orders.place` counts the places left and saves the order in **one transaction**, and `Sales.receive` takes the same lock before it saves a gate's sale. Give each job its own service and its own database, and one transaction can't cover them any more. Here, that would be a mistake.
+
+A Maven module is not a service. `core` is a module: its code is packed inside the gate app and inside the server, and nobody calls it over a network.
+
+A rule of thumb: start with one tidy program, and split off a part only when you can name the problem it solves.
 
 ## Steps
 
