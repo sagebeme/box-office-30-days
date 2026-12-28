@@ -358,6 +358,174 @@ The course gave you the steps until now. This one is yours. Pick one feature, sm
 
 Write your feature's own README in the same shape as the course's: the brief, new words, steps, when you're stuck. If you can explain it to someone at the gate, you understand it.
 
+### Building it with an AI helper
+
+Until today you wrote every TODO yourself. On your own feature, a helper that writes code is fine, if you stay the one who decides. Here are the steps on idea 5, the "gate is offline" banner. A free chat app is enough: paste text in, copy code out. **With no AI, follow the same steps and write the code yourself.** Then check your own diff the next morning, as if a stranger had sent it. [Working with AI in this course](../WORKING-WITH-AI.md) has the tools, and what never to paste.
+
+**1. Write the plan.** Yours first, before you ask anything:
+
+```text
+Feature: a red "gate is offline" line in the gate window.
+Done means: when no sync has worked for 5 minutes, the window shows
+    Offline since 21:14. Sales are safe and will sync later.
+  21:14 is when sync last worked. The line goes away after the next good sync.
+A good sync: nothing is left waiting (SyncReport.allSent()).
+Won't change: how sales, sync and check-in work. No new library, no new table.
+Steps, one commit each:
+  1. SyncWatch in core/sync: remembers the last good sync and gives the line. No window.
+  2. The window syncs every minute, on its own thread, and tells SyncWatch.
+  3. The red line in dashboard.fxml, and a screen test.
+```
+
+Writing it down turns up two things. Today the window never syncs at all, only the `sync` command does, so step 2 is needed. And a sync with nothing to send never calls the server, so a quiet gate won't notice the Wi-Fi is down. No sale is at risk then, so the plan accepts it. Now you can ask: "Here's my plan. What did I miss? Don't write code yet."
+
+**2. Agree the tests.** Before any code, say what must be true, with real times. The window opens at 21:14:
+
+| Test | What happens | The line at that time |
+|---|---|---|
+| 1 | No sync yet, 21:18:59 | nothing |
+| 2 | No sync yet, 21:19:00 | `Offline since 21:14. Sales are safe and will sync later.` |
+| 3 | At 21:18 a sync sends 1 sale and leaves 2 waiting. Now 21:20 | the same line, still since 21:14 |
+| 4 | At 21:18 a sync has nothing to send. Now 21:20 | nothing |
+| 5 | 21:24, the line is showing, then a sync sends everything | nothing |
+
+Test 3 in Java. Write the other four yourself, in the same new file, `SyncWatchPlanTest.java`:
+
+```java
+@Test
+void aSyncThatLeavesSalesWaitingIsNotAGoodOne() {
+    Instant opened = Instant.parse("2026-11-14T18:14:00Z");   // 21:14 in Nairobi
+    SyncWatch watch = new SyncWatch(opened);
+
+    watch.record(new SyncReport(1, 2, "Couldn't connect in time"), opened.plusSeconds(4 * 60));
+
+    assertThat(watch.banner(opened.plusSeconds(6 * 60)))
+            .isEqualTo("Offline since 21:14. Sales are safe and will sync later.");
+}
+```
+
+They won't compile until `SyncWatch` exists. That counts as failing.
+
+**3. Ask for the first change only.** One new class and its test, about 30 lines, and no existing file touched. The times are passed in, so no test has to wait five minutes:
+
+```text
+Do step 1 of the plan only: a new class SyncWatch in com.boxoffice.core.sync, Java 21,
+with SyncWatch(Instant openedAt), record(SyncReport report, Instant at) and
+String banner(Instant now), and one test. Change no other file. Here are the plan,
+my tests, SyncReport.java and NairobiTime.java:
+```
+
+**4. Question the diff.** Here's one to practise on. It's a made-up example with mistakes put in on purpose, not a real AI tool's answer. It compiles, and its own test passes.
+
+```diff
+diff --git a/day-130-box-office-1-0/starter/core/src/main/java/com/boxoffice/core/sync/SyncWatch.java b/day-130-box-office-1-0/starter/core/src/main/java/com/boxoffice/core/sync/SyncWatch.java
+new file mode 100644
+--- /dev/null
++++ b/day-130-box-office-1-0/starter/core/src/main/java/com/boxoffice/core/sync/SyncWatch.java
+@@ -0,0 +1,33 @@
++package com.boxoffice.core.sync;
++
++import java.time.Duration;
++import java.time.Instant;
++import java.time.ZoneId;
++import java.time.format.DateTimeFormatter;
++
++/** Knows when sync last worked, and what the window's red line should say. */
++public final class SyncWatch {
++
++    private static final DateTimeFormatter TIME =
++            DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault());
++
++    private Instant lastGood;
++
++    public SyncWatch(Instant openedAt) {
++        lastGood = openedAt;
++    }
++
++    public void record(SyncReport report, Instant at) {
++        if (report.sent() > 0) {
++            lastGood = at;
++        }
++    }
++
++    /** The red line, or "" when there's nothing to say. */
++    public String banner(Instant now) {
++        if (Duration.between(lastGood, now).toMinutes() > 5) {
++            return "Offline since " + TIME.format(lastGood) + ". Sales are safe and will sync later.";
++        }
++        return "";
++    }
++}
+diff --git a/day-130-box-office-1-0/starter/core/src/test/java/com/boxoffice/core/sync/SyncWatchTest.java b/day-130-box-office-1-0/starter/core/src/test/java/com/boxoffice/core/sync/SyncWatchTest.java
+new file mode 100644
+--- /dev/null
++++ b/day-130-box-office-1-0/starter/core/src/test/java/com/boxoffice/core/sync/SyncWatchTest.java
+@@ -0,0 +1,19 @@
++package com.boxoffice.core.sync;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.time.Instant;
++import org.junit.jupiter.api.Test;
++
++class SyncWatchTest {
++
++    @Test
++    void saysOfflineWhenSyncStopsWorking() {
++        Instant opened = Instant.parse("2026-11-14T18:14:00Z");
++        SyncWatch watch = new SyncWatch(opened);
++
++        watch.record(new SyncReport(0, 3, "Couldn't connect in time"), opened.plusSeconds(60));
++
++        assertThat(watch.banner(opened.plusSeconds(600))).startsWith("Offline since");
++    }
++}
+```
+
+Ask it these, and write down what you find before you open the answers:
+
+- Which files does it touch? Only the ones in the plan?
+- What does it count as a good sync? Is that what the plan says?
+- What happens at exactly five minutes?
+- Does it build something Box Office already has?
+- If the code were wrong, would its test fail?
+
+To run it, save the diff as `first-try.patch` at the top of the repository, and run this there:
+
+```bash
+git apply first-try.patch
+```
+
+Then run your tests and its own, from `starter/`:
+
+```bash
+../../mvnw test -pl core -Dtest='SyncWatch*'
+```
+
+<details>
+<summary>Answers: three mistakes, and why its test missed them</summary>
+
+1. **The wrong idea of a good sync.** `report.sent() > 0` counts a sync that sent one sale and then lost the Wi-Fi, so with sales stuck the line stays away. And it ignores a sync with nothing to send, so a quiet gate gets a false "Offline". The plan said `report.allSent()`. Tests 3 and 4 fail.
+2. **Late by a minute.** `toMinutes()` drops the seconds, so `> 5` is only true from six minutes. Use `Duration.between(lastGood, now).compareTo(Duration.ofMinutes(5)) >= 0`. Test 2 fails.
+3. **The laptop's time zone.** `ZoneId.systemDefault()` shows 21:14 on a laptop set to Nairobi and 18:14 on one set to UTC. Day 103 made `NairobiTime.timeOfDay(lastGood)` for this. On a Nairobi laptop **no test catches it**; only reading does. On macOS or Linux, put `TZ=UTC` in front of the `mvnw` command and test 5 fails too, with `18:14`.
+
+**Its test** looks ten minutes in, when even the late version speaks up, and checks only that the text starts with "Offline since". A green test proves only what it checks.
+
+Fix all three, and your five tests pass, in UTC too.
+
+</details>
+
+**5. Commit, then the next step.** Run every test, not only the new ones, and commit before you ask for step 2.
+
+**6. Know when to stop and do it by hand.** Step 2 is the place here: it touches sync, and puts a second thread beside the one that saves sales. If it ran on the sales worker, one slow connection would hold up the next sale. Write the failing test for that yourself. On any feature, stop when:
+
+- you've asked twice and still can't explain a line
+- each fix breaks something else
+- it wants to change a test, an old migration, or a file outside the plan
+- it touches payments, the last ticket, sync or check-in, and you have no failing test first
+
+Throwing the change away is fine. You still have the plan and the tests, and they were the hard part.
+
 ## Checklist
 
 - [ ] Can say how `${project.version}` gets into the app, and why the SQL migrations are never filtered
