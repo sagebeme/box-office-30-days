@@ -383,6 +383,34 @@ Open the `.dmg` in `desktop/target/installer/` and drag BoxOffice to Application
 
 `desktop/target/` is in `.gitignore`, so none of these files goes into Git. Installers are build output: you make them again from the code, you never commit them.
 
+## Who pays for the size?
+
+You made the installer small on purpose. Most software grows because nobody decides anything.
+
+The 30 MB jar carries 24 SQLite libraries so that it starts on any system. That's a favour to somebody, and it has a price. Here Otieno pays it, with his data bundle. The favour makes sense for a jar that has to run anywhere. It makes none in an installer for one system, so you took it out.
+
+**The same thing, much bigger.** In 2025 the game Helldivers 2 took up about 154 GB on a PC. It [stored many files several times](https://steamcommunity.com/games/553850/announcements/detail/543369627969783287), because old hard disks load faster when a copy is close by. The makers expected loading to take up to 10 times as long without the copies. That came from industry figures, doubled to be safe. Then they [measured their own game](https://steamcommunity.com/games/553850/announcements/detail/491583942944621372): a few seconds longer, for the 11% or so of players who had such a disk. The game is now about 23 GB.
+
+Three habits to take from it:
+
+1. **Write the limit down as a number, early.** "Small enough for a data bundle" can't fail a check. "At most 60 MB" can. After building the `.deb`, this prints its name if it's too big, and nothing if it's fine (Git Bash on Windows, with `*.msi`):
+
+   ```
+   find desktop/target/installer -name '*.deb' -size +60000k
+   ```
+
+2. **Measure your own program**, not what people say about programs in general. `du -sh` and the stretch in step 10 do that.
+3. **Write down why each extra thing is there.** Then somebody can check later whether the reason still holds. The comment on `jdk.crypto.ec` is a good one: without it, the next person deletes a module jdeps never mentioned, and HTTPS sync breaks.
+
+**Think about it:** next year Box Office gets a second language, and the translations add 2 MB. The installer is at 59 MB. What do you do?
+
+<details>
+<summary>One good answer</summary>
+
+Measure first: is it really 2 MB once it's compressed in the installer? If it still goes over 60 MB, look for something nobody needs any more. If there's nothing, raise the limit in the same commit and say why. A limit may change. It just shouldn't change without anyone noticing.
+
+</details>
+
 ## When you're stuck
 
 - **`Not written yet: Day 128, step 2`** (or `step 3`): that method still has its `throw`.
@@ -414,6 +442,7 @@ Open the `.dmg` in `desktop/target/installer/` and drag BoxOffice to Application
 - [ ] Can say why each installer is built on its own system, and what an unsigned installer means for the gate staff
 - [ ] All 491 tests pass
 - [ ] Built the app image and checked its size with `du`
+- [ ] Can say who pays when an installer grows, and what your size limit is
 - [ ] Built the installer for your own system
 - [ ] Committed your work to Git (not `gate.db`, and not `desktop/target/` with its jars, runtime and installers)
 
