@@ -555,6 +555,7 @@ window.BOX_DAYS = [
       "Can say why each installer is built on its own system, and what an unsigned installer means for the gate staff",
       "All 491 tests pass",
       "Built the app image and checked its size with `du`",
+      "Can say who pays when an installer grows, and what your size limit is",
       "Built the installer for your own system",
       "Committed your work to Git (not `gate.db`, and not `desktop/target/` with its jars, runtime and installers)"
     ]
